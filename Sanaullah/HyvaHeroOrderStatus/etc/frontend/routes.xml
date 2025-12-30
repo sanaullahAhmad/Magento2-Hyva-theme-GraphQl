@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Frontend route for Hyva Hero Order Status -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="standard">
+        <route id="hyva_hero_order_status" frontName="hyva-hero-order-status">
+            <module name="Sanaullah_HyvaHeroOrderStatus"/>
+        </route>
+    </router>
+</config>

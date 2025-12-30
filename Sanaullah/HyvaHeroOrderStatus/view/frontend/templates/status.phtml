@@ -1,0 +1,114 @@
+<?php
+/**
+ * Simple status page for Hyva Hero Order Status module
+ */
+?>
+<script>
+    'use strict';
+    function initOrderComponent() {
+        return {
+            // Add your Alpine.js component logic here
+            isLoading: false,
+            orderDate: null,
+            orderInfo: null,
+            errorMessage: null,
+                input: {
+                    orderNumber: '000000004',
+                    email: 'sanaullahAhmad@gmail.com',
+                    lastname: 'Ullah'
+                },
+            fetchOrder() {
+                this.isLoading = true;
+                this.errorMessage = null;
+                this.orderDate = null;
+                    const query = `query {
+                        guestOrder(input: { number: "${this.input.orderNumber}", email: "${this.input.email}", lastname: "${this.input.lastname}" }) {
+                            status
+                            order_date
+                            number
+                            token
+                            billing_address {
+                                firstname
+                                lastname
+                            }
+                            items {
+                                product_sku
+                            }
+                        }
+                    }`;
+                const endpoint = BASE_URL + 'graphql';
+                fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    this.isLoading = false;
+                    if (data.errors) {
+                        this.errorMessage = data.errors[0].message;
+                    } else {
+                        this.orderInfo = data.data.guestOrder;
+                        this.orderDate = this.orderInfo.order_date;
+                    }
+                })
+                .catch(error => {
+                    this.isLoading = false;
+                    this.errorMessage = 'An error occurred while fetching the order.';
+                    console.error('Error fetching order:', error);
+                })
+                .finally(() => {
+                    this.isLoading = false;
+                });
+            }
+        };
+    }
+</script>
+<div class="hyva-hero-order-status p-6">
+    <h1><?php echo __('Hyva Hero Order Status'); ?></h1>
+    <p><?php echo __('This is the Hyva Hero Order Status page.'); ?></p>
+    <section class="status-info" x-data="initOrderComponent()">
+        <div class="form-group mb-4">
+            <label for="order-number" class="block mb-2"><?php echo __('Order Number'); ?></label>
+            <input type="text" id="order-number" x-model="input.orderNumber" class="border p-2 w-full" placeholder="000000004" />
+        </div>
+        <div class="form-group mb-4">
+            <label for="email" class="block mb-2"><?php echo __('Email'); ?></label>
+            <input type="email" id="email" x-model="input.email" class="border p-2 w-full"  placeholder="sanaullahAhmad@gmail.com" />
+        </div>
+        <div class="form-group mb-4">
+            <label for="lastname" class="block mb-2"><?php echo __('Last name'); ?></label>
+            <input type="text" id="lastname" x-model="input.lastname" class="border p-2 w-full"  placeholder="Ullah"/>
+        </div>
+        <button @click="fetchOrder" class="bg-blue-500 text-white px-4 py-2"><?php echo __('Check Status'); ?></button>
+
+        <div class="mt-4" x-show="isLoading">
+            <?php echo __('Loading...'); ?>
+        </div>
+
+        <div class="mt-4 text-red-500" x-show="errorMessage">
+            <span x-text="errorMessage"></span>
+        </div>
+
+        <div class="mt-4 text-green-500" x-show="orderDate">
+            <?php echo __('Order Date:'); ?> <span x-text="orderDate"></span>
+        </div>  
+        <div class="mt-4 text-gray-800" x-show="orderInfo">
+            <div class="mb-2"><?php echo __('Status:'); ?> <span x-text="orderInfo ? orderInfo.status : ''"></span></div>
+            <div class="mb-2"><?php echo __('Order Number:'); ?> <span x-text="orderInfo ? orderInfo.number : ''"></span></div>
+            <div class="mb-2"><?php echo __('Token:'); ?> <span x-text="orderInfo ? orderInfo.token : ''"></span></div>
+            <div class="mb-2"><?php echo __('Billing Name:'); ?> <span x-text="orderInfo && orderInfo.billing_address ? (orderInfo.billing_address.firstname + ' ' + orderInfo.billing_address.lastname) : ''"></span></div>
+            <div class="mb-2"><?php echo __('Items:'); ?>
+                <ul class="list-disc pl-6">
+                    <template x-for="item in (orderInfo && orderInfo.items ? orderInfo.items : [])" :key="item.product_sku">
+                        <li x-text="item.product_sku"></li>
+                    </template>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Removed duplicate/undefined `number`, `status`, `token` bindings; use `orderInfo` block above -->
+    </section>
+</div>
